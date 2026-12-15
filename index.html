@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JCM Portal Hub — UAS Jaringan Cerdas Multimedia</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+    <!-- Top Navbar -->
+    <header class="navbar">
+        <div class="container nav-inner">
+            <a href="#" class="brand" onclick="closeModule(event)">
+                <span class="brand-icon" aria-hidden="true">🌐</span>
+                <div>
+                    <span class="brand-title">JCM Portal Hub</span>
+                    <span class="brand-sub">UAS Jaringan Cerdas Multimedia</span>
+                </div>
+            </a>
+
+            <div class="nav-actions">
+                <button id="theme-toggle" class="icon-btn" type="button" aria-label="Ganti tema terang/gelap" title="Ganti Tema">
+                    <span id="theme-icon">☀️</span>
+                    <span class="btn-label">Mode</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Lobby View -->
+    <main id="lobby-view" class="container main-content">
+        <section class="hero">
+            <div class="hero-badge">Kumpulan Tugas &amp; Praktikum (Latihan 1 – 11)</div>
+            <h1>Satu Portal, Semua Latihan JCM.</h1>
+            <p class="hero-desc">
+                Seluruh modul praktikum Jaringan Cerdas Multimedia dalam satu antarmuka yang rapi — mencakup manajemen aset multimedia, utilitas jaringan &amp; AI, pemutar audio, hingga mini games.
+            </p>
+        </section>
+
+        <!-- Filter & Search Bar -->
+        <section class="toolbar" aria-label="Filter dan pencarian modul">
+            <div class="filter-pills" role="tablist">
+                <button class="pill active" data-category="all" type="button">Semua (11)</button>
+                <button class="pill" data-category="game" type="button">Game (6)</button>
+                <button class="pill" data-category="ai" type="button">AI &amp; Jaringan (2)</button>
+                <button class="pill" data-category="multimedia" type="button">Multimedia &amp; DB (3)</button>
+            </div>
+
+            <div class="search-box">
+                <span class="search-icon" aria-hidden="true">🔍</span>
+                <input id="search-input" type="search" placeholder="Cari latihan atau fitur..." aria-label="Cari latihan">
+            </div>
+        </section>
+
+        <!-- Modules Grid -->
+        <section id="modules-grid" class="games-grid" aria-live="polite"></section>
+
+        <div id="empty-state" class="empty-state hidden">
+            <p>Tidak ada modul latihan yang cocok dengan pencarianmu.</p>
+        </div>
+    </main>
+
+    <!-- Theater / Play View -->
+    <section id="stage-view" class="stage-view hidden" aria-label="Area Modul">
+        <div class="stage-bar">
+            <div class="stage-left">
+                <button class="btn-back" type="button" onclick="closeModule()">
+                    ← Kembali ke Portal
+                </button>
+                <div class="stage-title-wrap">
+                    <span id="stage-badge" class="card-tag">Kategori</span>
+                    <h2 id="stage-title">Judul Modul</h2>
+                </div>
+            </div>
+
+            <div class="stage-right">
+                <a id="stage-newtab" href="#" target="_blank" rel="noopener" class="stage-btn">
+                    Tab Baru ↗
+                </a>
+                <button id="stage-fullscreen" type="button" class="stage-btn" onclick="toggleFullscreen()">
+                    Fullscreen ⛶
+                </button>
+            </div>
+        </div>
+
+        <div id="stage-frame-wrap" class="stage-frame-wrap">
+            <iframe id="module-frame" title="Module Stage" allow="autoplay; fullscreen"></iframe>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="container">
+            <p>JCM Portal Hub &bull; Proyek UAS Jaringan Cerdas Multimedia (Latihan 1–11)</p>
+        </div>
+    </footer>
+
+    <script src="assets/app.js"></script>
+</body>
+</html>

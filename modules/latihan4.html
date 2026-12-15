@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text-to-Speech Bahasa Indonesia</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 24px; background: #0f172a; color: #e2e8f0; }
+        .container { max-width: 720px; margin: auto; background: #1e293b; padding: 24px; border-radius: 12px; border: 1px solid rgba(148,163,184,0.2); }
+        textarea { width: 100%; min-height: 90px; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; box-sizing: border-box; font: inherit; }
+        button { background: #6366f1; color: white; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        button:hover { opacity: 0.9; }
+        .flashcards { display: grid; gap: 10px; margin-top: 16px; }
+        .fc-btn { background: #334155; text-align: left; font-weight: normal; padding: 12px; }
+        .fc-btn:hover { background: #475569; }
+        .status { margin-top: 14px; padding: 10px 14px; border-radius: 8px; background: #14532d; color: #dcfce7; display: none; }
+        .controls { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>🗣️ Text-to-Speech (TTS) Bahasa Indonesia</h2>
+    <p style="color:#94a3b8;">Praktikum Jaringan Cerdas Multimedia: Sintesis suara otomatis menggunakan Web Speech API.</p>
+
+    <label for="customText" style="display:block; margin-bottom:6px; font-weight:bold;">Masukkan Teks Kustom:</label>
+    <textarea id="customText" placeholder="Ketik kalimat Bahasa Indonesia di sini..."></textarea>
+
+    <div class="controls">
+        <button type="button" onclick="speakCustom()">🔊 Ucapkan Teks</button>
+        <button type="button" style="background:#475569;" onclick="window.speechSynthesis.cancel()">⏹️ Berhenti</button>
+    </div>
+
+    <div id="statusBox" class="status"></div>
+
+    <hr style="margin: 24px 0; border-color: #334155;">
+
+    <h3>Flashcard Suara Praktikum</h3>
+    <div class="flashcards" id="flashcards"></div>
+</div>
+
+<script>
+    const flashcards = [
+        "Selamat datang di praktikum Jaringan Cerdas Multimedia.",
+        "Kecerdasan buatan mampu mengubah teks menjadi suara secara otomatis.",
+        "Browser mengolah sintesis suara dan mengirimkannya ke antarmuka web.",
+        "Multimedia interaktif meningkatkan efektivitas proses pembelajaran."
+    ];
+
+    function speakText(text) {
+        if (!('speechSynthesis' in window)) {
+            alert('Browser ini belum mendukung Web Speech API.');
+            return;
+        }
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'id-ID';
+        utter.rate = 1.0;
+
+        const status = document.getElementById('statusBox');
+        status.textContent = '🔊 Sedang mengucapkan: "' + text + '"';
+        status.style.display = 'block';
+
+        utter.onend = () => {
+            status.textContent = '✅ Selesai mengucapkan teks.';
+        };
+        window.speechSynthesis.speak(utter);
+    }
+
+    function speakCustom() {
+        const text = document.getElementById('customText').value.trim();
+        if (!text) {
+            alert('Silakan masukkan teks terlebih dahulu.');
+            return;
+        }
+        speakText(text);
+    }
+
+    document.getElementById('flashcards').innerHTML = flashcards.map((fc, i) => `
+        <button type="button" class="fc-btn" onclick="speakText(flashcards[${i}])">
+            ▶️ ${fc}
+        </button>
+    `).join('');
+</script>
+</body>
+</html>

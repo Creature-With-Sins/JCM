@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRUD File Multimedia</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 24px; background: #0f172a; color: #e2e8f0; }
+        .container { max-width: 860px; margin: auto; background: #1e293b; padding: 24px; border-radius: 12px; border: 1px solid rgba(148,163,184,0.2); }
+        label { display: block; margin: 10px 0 6px; font-weight: bold; }
+        input[type="text"], textarea, input[type="file"] { width: 100%; padding: 10px; box-sizing: border-box; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; font: inherit; }
+        button { background: #6366f1; color: white; border: none; padding: 9px 15px; border-radius: 8px; cursor: pointer; font-weight: bold; margin-top: 12px; }
+        .btn-edit { background: #0284c7; margin-top: 0; }
+        .btn-del { background: #dc2626; margin-top: 0; }
+        .item-card { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 16px; margin-top: 16px; }
+        .actions { display: flex; gap: 8px; margin-top: 12px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>🗂️ Daftar File Multimedia (CRUD)</h2>
+
+    <form id="crudForm">
+        <input type="hidden" id="editId">
+        <label for="title">Judul File:</label>
+        <input type="text" id="title" required placeholder="Masukkan judul file...">
+
+        <label for="description">Deskripsi:</label>
+        <textarea id="description" rows="2" placeholder="Masukkan deskripsi singkat..."></textarea>
+
+        <label for="fileInput">Pilih File (Gambar / Audio / Video):</label>
+        <input type="file" id="fileInput">
+
+        <button type="submit" id="submitBtn">Upload Baru</button>
+        <button type="button" id="cancelBtn" style="background:#475569; display:none;" onclick="cancelEdit()">Batal Edit</button>
+    </form>
+
+    <hr style="margin: 26px 0; border-color: #334155;">
+    <div id="listContainer"></div>
+</div>
+
+<script>
+    const KEY = 'jcm_latihan11_multimedia';
+
+    function loadItems() {
+        const raw = localStorage.getItem(KEY);
+        if (!raw) {
+            const seed = [{
+                id: 1,
+                title: 'Contoh Gambar Multimedia',
+                description: 'Aset contoh bawaan untuk demonstrasi CRUD.',
+                fileType: 'png',
+                dataUrl: '../uploads/media_6aaa05c6082b94.26954739.png',
+                uploadedAt: '2026-10-28 08:50'
+            }];
+            localStorage.setItem(KEY, JSON.stringify(seed));
+            return seed;
+        }
+        return JSON.parse(raw);
+    }
+
+    function saveItems(items) {
+        localStorage.setItem(KEY, JSON.stringify(items));
+    }
+
+    function render() {
+        const items = loadItems();
+        const container = document.getElementById('listContainer');
+        if (items.length === 0) {
+            container.innerHTML = '<p style="color:#94a3b8;">Belum ada file multimedia.</p>';
+            return;
+        }
+        container.innerHTML = items.map(row => {
+            const ext = row.fileType.toLowerCase();
+            let preview = `<a href="${row.dataUrl}" download="${row.title}.${ext}" style="color:#93c5fd;">Download File</a>`;
+            if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) {
+                preview = `<img src="${row.dataUrl}" width="200" style="border-radius:8px; margin-top:8px;">`;
+            } else if (['mp4', 'webm'].includes(ext)) {
+                preview = `<video width="320" controls style="margin-top:8px;"><source src="${row.dataUrl}"></video>`;
+            } else if (['mp3', 'wav', 'ogg'].includes(ext)) {
+                preview = `<audio controls style="margin-top:8px;"><source src="${row.dataUrl}"></audio>`;
+            }
+            return `
+                <div class="item-card">
+                    <h3 style="margin:0 0 6px;">${row.title}</h3>
+                    <p style="margin:0 0 6px; color:#cbd5e1;">${row.description || '-'}</p>
+                    <p style="margin:0; font-size:13px; color:#94a3b8;"><b>Tipe:</b> ${ext.toUpperCase()} &bull; <b>Upload:</b> ${row.uploadedAt}</p>
+                    <div>${preview}</div>
+                    <div class="actions">
+                        <button class="btn-edit" type="button" onclick="startEdit(${row.id})">Edit</button>
+                        <button class="btn-del" type="button" onclick="deleteItem(${row.id})">Delete</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function startEdit(id) {
+        const item = loadItems().find(i => i.id === id);
+        if (!item) return;
+        document.getElementById('editId').value = item.id;
+        document.getElementById('title').value = item.title;
+        document.getElementById('description').value = item.description;
+        document.getElementById('submitBtn').textContent = 'Simpan Perubahan';
+        document.getElementById('cancelBtn').style.display = 'inline-block';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cancelEdit() {
+        document.getElementById('editId').value = '';
+        document.getElementById('crudForm').reset();
+        document.getElementById('submitBtn').textContent = 'Upload Baru';
+        document.getElementById('cancelBtn').style.display = 'none';
+    }
+
+    function deleteItem(id) {
+        if (!confirm('Yakin ingin menghapus file ini?')) return;
+        saveItems(loadItems().filter(i => i.id !== id));
+        render();
+    }
+
+    document.getElementById('crudForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('editId').value;
+        const title = document.getElementById('title').value.trim();
+        const description = document.getElementById('description').value.trim();
+        const file = document.getElementById('fileInput').files[0];
+
+        const finalize = (dataUrl, fileType) => {
+            const list = loadItems();
+            if (editId) {
+                const idx = list.findIndex(i => i.id === Number(editId));
+                if (idx !== -1) {
+                    list[idx].title = title;
+                    list[idx].description = description;
+                    if (dataUrl) {
+                        list[idx].dataUrl = dataUrl;
+                        list[idx].fileType = fileType;
+                    }
+                }
+            } else {
+                list.unshift({
+                    id: Date.now(),
+                    title,
+                    description,
+                    fileType: fileType || 'txt',
+                    dataUrl: dataUrl || '',
+                    uploadedAt: new Date().toLocaleString('id-ID')
+                });
+            }
+            saveItems(list);
+            cancelEdit();
+            render();
+        };
+
+        if (file) {
+            const ext = file.name.split('.').pop().toLowerCase();
+            const reader = new FileReader();
+            reader.onload = () => finalize(reader.result, ext);
+            reader.readAsDataURL(file);
+        } else if (editId) {
+            finalize(null, null);
+        } else {
+            alert('Pilih file terlebih dahulu!');
+        }
+    });
+
+    render();
+</script>
+</body>
+</html>

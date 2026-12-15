@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game AI Vision Multi-Target</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet"></script>
+
+    <style>
+        body {
+            padding: 20px;
+            max-width: 650px;
+            margin: auto;
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .score-pill {
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: #93c5fd;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        .target-box {
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 20px;
+            border-top: 4px solid #3b82f6;
+        }
+        #preview {
+            max-height: 250px;
+            display: none;
+            margin: 15px auto;
+            border-radius: 8px;
+        }
+        .result-card {
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            text-align: center;
+            display: none;
+        }
+        .result-card.success { background-color: #14532d; color: #f0fdf4; display: block; }
+        .result-card.danger { background-color: #7f1d1d; color: #fef2f2; display: block; }
+        .result-card.warning { background-color: #713f12; color: #fefce8; display: block; }
+        #loading_status { font-weight: bold; color: #eab308; display: none; }
+        #model_status { font-size: 0.85rem; color: #94a3b8; margin-bottom: 12px; }
+        .btn-reset {
+            background-color: #334155;
+            border: none;
+            padding: 8px 14px;
+            font-size: 0.85em;
+            width: auto;
+            margin-top: 10px;
+            display: inline-block;
+            border-radius: 8px;
+            cursor: pointer;
+            color: #f8fafc;
+        }
+        .btn-reset:hover { background-color: #475569; }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <div class="header-row">
+            <div>
+                <h2 style="margin-bottom: 4px;">🎮 Game Vision AI Multi-Target</h2>
+                <p style="margin-bottom: 8px;"><small>Client-Side AI (TensorFlow.js + MobileNet)</small></p>
+            </div>
+            <div class="score-pill">Skor: <span id="score_val">0</span></div>
+        </div>
+
+        <p id="model_status">⏳ Memuat model AI MobileNet...</p>
+
+        <div class="target-box">
+            <h3 style="margin-bottom: 5px;">Misi Saat Ini:</h3>
+            <p id="target_label" style="font-size: 1.5em; font-weight: bold; color: #60a5fa; margin-bottom: 5px;">
+                🎯 ...
+            </p>
+            <p><small>(Keyword AI: <code id="target_key">...</code>)</small></p>
+            <button type="button" class="btn-reset" onclick="pickRandomTarget(true)">🔄 Ganti Misi Acak</button>
+        </div>
+
+        <form id="game_form" onsubmit="handleSubmit(event)">
+            <label for="image_input">Unggah Foto Objek Target:</label>
+            <input type="file" id="image_input" accept="image/*" onchange="processImage(event)" required>
+
+            <img id="preview" src="#" alt="Preview">
+            <p id="loading_status">⏳ AI sedang membaca gambar...</p>
+
+            <button type="submit" id="submit_btn" disabled>Periksa dengan AI 🚀</button>
+        </form>
+
+        <div id="result_card" class="result-card">
+            <h4 style="margin-bottom: 6px;">Hasil Evaluasi:</h4>
+            <p id="result_message" style="margin: 0;"></p>
+        </div>
+    </main>
+
+    <script>
+        const daftarTarget = [
+            { key: 'cat', label: 'Kucing' },
+            { key: 'dog', label: 'Anjing' },
+            { key: 'banana', label: 'Pisang' },
+            { key: 'sports car', label: 'Mobil Balap / Mobil' },
+            { key: 'coffee mug', label: 'Cangkir Kopi' },
+            { key: 'laptop', label: 'Laptop / Komputer' },
+            { key: 'acoustic guitar', label: 'Gitar' },
+            { key: 'cellular telephone', label: 'Handphone / HP' },
+            { key: 'water bottle', label: 'Botol Minum' }
+        ];
+
+        let model = null;
+        let currentTarget = null;
+        let detectedLabel = '';
+        let detectedConfidence = 0;
+        let score = 0;
+
+        function pickRandomTarget(clearResult = false) {
+            const candidates = daftarTarget.filter(t => !currentTarget || t.key !== currentTarget.key);
+            currentTarget = candidates[Math.floor(Math.random() * candidates.length)];
+            document.getElementById('target_label').textContent = '🎯 ' + currentTarget.label.toUpperCase();
+            document.getElementById('target_key').textContent = currentTarget.key;
+
+            if (clearResult) {
+                const card = document.getElementById('result_card');
+                card.className = 'result-card';
+                document.getElementById('result_message').textContent = '';
+            }
+        }
+
+        async function loadModel() {
+            const statusEl = document.getElementById('model_status');
+            try {
+                model = await mobilenet.load();
+                statusEl.textContent = '✅ Model AI MobileNet siap digunakan!';
+                statusEl.style.color = '#86efac';
+            } catch (err) {
+                statusEl.textContent = '❌ Gagal memuat model AI. Pastikan koneksi internet aktif.';
+                statusEl.style.color = '#fca5a5';
+            }
+        }
+
+        async function processImage(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const preview = document.getElementById('preview');
+            const loading = document.getElementById('loading_status');
+            const submitBtn = document.getElementById('submit_btn');
+
+            preview.src = URL.createObjectURL(file);
+            preview.style.display = 'block';
+            detectedLabel = '';
+            detectedConfidence = 0;
+            submitBtn.disabled = true;
+
+            if (!model) {
+                alert('Model AI masih dimuat, mohon tunggu sebentar...');
+                return;
+            }
+
+            loading.style.display = 'block';
+
+            preview.onload = async () => {
+                const predictions = await model.classify(preview);
+                loading.style.display = 'none';
+
+                if (predictions.length > 0) {
+                    const top = predictions[0];
+                    detectedLabel = top.className.toLowerCase().trim();
+                    detectedConfidence = Math.round(top.probability * 100);
+                    submitBtn.disabled = false;
+                }
+            };
+        }
+
+        function handleSubmit(event) {
+            event.preventDefault();
+            const card = document.getElementById('result_card');
+            const msgEl = document.getElementById('result_message');
+
+            if (!detectedLabel) {
+                card.className = 'result-card warning';
+                msgEl.textContent = 'AI tidak menemukan objek yang dikenali pada gambar.';
+                return;
+            }
+
+            const firstWord = currentTarget.key.split(' ')[0];
+            if (detectedLabel.includes(currentTarget.key) || detectedLabel.includes(firstWord)) {
+                score += 10;
+                document.getElementById('score_val').textContent = score;
+                card.className = 'result-card success';
+                msgEl.textContent = `BERHASIL! AI mendeteksi '${detectedLabel.toUpperCase()}' dengan keyakinan ${detectedConfidence}%! (+10 poin, misi baru telah diacak)`;
+                pickRandomTarget(false);
+            } else {
+                card.className = 'result-card danger';
+                msgEl.textContent = `SALAH! Gambar terdeteksi sebagai '${detectedLabel.toUpperCase()}', padahal targetnya adalah ${currentTarget.label.toUpperCase()}. Coba lagi!`;
+            }
+        }
+
+        pickRandomTarget();
+        loadModel();
+    </script>
+</body>
+</html>

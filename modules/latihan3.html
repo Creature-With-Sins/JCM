@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network &amp; Server Estimator</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 24px; background: #0f172a; color: #e2e8f0; }
+        .container { max-width: 720px; margin: auto; background: #1e293b; padding: 24px; border-radius: 12px; border: 1px solid rgba(148,163,184,0.2); }
+        input[type="text"] { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; box-sizing: border-box; margin-bottom: 12px; }
+        button { background: #6366f1; color: white; border: none; padding: 11px 18px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        button:hover { opacity: 0.9; }
+        .result-box { margin-top: 20px; background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 18px; display: none; }
+        .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #1e293b; }
+        .row:last-child { border-bottom: none; }
+        .label { color: #94a3b8; }
+        .val { font-weight: bold; color: #93c5fd; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>📡 Deteksi Jaringan &amp; Estimator Server</h2>
+    <p style="color:#94a3b8;">Masukkan domain/URL untuk mengecek resolusi DNS IP, latensi jaringan, dan estimasi kualitas server.</p>
+
+    <form id="netForm">
+        <input type="text" id="urlInput" placeholder="Contoh: google.com atau https://vercel.com" required>
+        <button type="submit" id="checkBtn">Analisa Jaringan</button>
+    </form>
+
+    <div id="resultBox" class="result-box">
+        <div class="row"><span class="label">Domain Target</span><span class="val" id="resDomain">-</span></div>
+        <div class="row"><span class="label">Alamat IP (DNS)</span><span class="val" id="resIp">-</span></div>
+        <div class="row"><span class="label">Latensi (Ping HTTP)</span><span class="val" id="resLatency">-</span></div>
+        <div class="row"><span class="label">Kualitas Jaringan</span><span class="val" id="resQuality">-</span></div>
+        <div class="row"><span class="label">Estimasi Hardware Server</span><span class="val" id="resHw">-</span></div>
+        <div class="row"><span class="label">Skor Performa AI</span><span class="val" id="resScore">-</span></div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('netForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        let raw = document.getElementById('urlInput').value.trim();
+        if (!/^https?:\/\//i.test(raw)) raw = 'https://' + raw;
+
+        let domain = '';
+        try {
+            domain = new URL(raw).hostname;
+        } catch {
+            alert('URL tidak valid!');
+            return;
+        }
+
+        const btn = document.getElementById('checkBtn');
+        btn.disabled = true;
+        btn.textContent = 'Menganalisa...';
+
+        // 1. DNS Lookup via Google DNS-over-HTTPS
+        let ip = 'Tidak ditemukan';
+        try {
+            const dnsRes = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=A`);
+            const dnsJson = await dnsRes.json();
+            if (dnsJson.Answer && dnsJson.Answer.length > 0) {
+                ip = dnsJson.Answer.find(a => a.type === 1)?.data || dnsJson.Answer[0].data;
+            }
+        } catch {}
+
+        // 2. Measure latency via fetch no-cors timing
+        let latency = -1;
+        const start = performance.now();
+        try {
+            await fetch(raw, { mode: 'no-cors', cache: 'no-store' });
+            latency = Math.round((performance.now() - start) * 100) / 100;
+        } catch {
+            latency = -1;
+        }
+
+        // 3. Rule-based AI estimator
+        let score = 100;
+        let quality = 'Excellent';
+        let hw = 'Standard Cloud Instance (2 vCPU, 4GB RAM)';
+
+        if (latency === -1 || latency > 300) {
+            score -= 40;
+            quality = 'Poor / High Congestion';
+            hw = 'Low-Tier / Overloaded Server';
+        } else if (latency > 120) {
+            score -= 15;
+            quality = 'Good / Moderate';
+            hw = 'High-Performance Edge / CDN';
+        } else {
+            hw = 'Dedicated / Edge Cloud Node (Low Latency)';
+        }
+
+        document.getElementById('resDomain').textContent = domain;
+        document.getElementById('resIp').textContent = ip;
+        document.getElementById('resLatency').textContent = latency >= 0 ? latency + ' ms' : 'Timeout / Blocked';
+        document.getElementById('resQuality').textContent = quality;
+        document.getElementById('resHw').textContent = hw;
+        document.getElementById('resScore').textContent = score + ' / 100';
+        document.getElementById('resultBox').style.display = 'block';
+
+        btn.disabled = false;
+        btn.textContent = 'Analisa Jaringan';
+    });
+</script>
+</body>
+</html>
